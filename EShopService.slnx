@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/docs/" />
+  <Folder Name="/docs/architecture/">
+    <File Path="docs/architecture/aggregates-and-invariants.md" />
+    <File Path="docs/architecture/stateDiagram-computer-set-configuration.md" />
+  </Folder>
   <Project Path="EShop.Application.Tests/EShop.Application.Tests.csproj" />
   <Project Path="EShop.Application/EShop.Application.csproj" />
   <Project Path="EShopService/EShopService.csproj" />
