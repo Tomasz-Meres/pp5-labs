@@ -1,0 +1,6 @@
+@PcShop.Payments.Presentation_HostAddress = http://localhost:5090
+
+GET {{PcShop.Payments.Presentation_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###

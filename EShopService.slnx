@@ -1,10 +1,33 @@
 <Solution>
-  <Folder Name="/docs/" />
-  <Folder Name="/docs/architecture/">
-    <File Path="docs/architecture/aggregates-and-invariants.md" />
-    <File Path="docs/architecture/stateDiagram-computer-set-configuration.md" />
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/Configurator/">
+    <Project Path="src/Services/Configurator/PcShop.Configurator.Application/PcShop.Configurator.Application.csproj" />
+    <Project Path="src/Services/Configurator/PcShop.Configurator.Domain/PcShop.Configurator.Domain.csproj" />
+    <Project Path="src/Services/Configurator/PcShop.Configurator.Presentation/PcShop.Configurator.Presentation.csproj" />
   </Folder>
-  <Project Path="EShop.Application.Tests/EShop.Application.Tests.csproj" />
-  <Project Path="EShop.Application/EShop.Application.csproj" />
-  <Project Path="EShopService/EShopService.csproj" />
+  <Folder Name="/Services/Inventory/">
+    <Project Path="src/Services/Inventory/PcShop.Inventory.Application/PcShop.Inventory.Application.csproj" />
+    <Project Path="src/Services/Inventory/PcShop.Inventory.Domain/PcShop.Inventory.Domain.csproj" />
+    <Project Path="src/Services/Inventory/PcShop.Inventory.Presentation/PcShop.Inventory.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/Services/Ordering/">
+    <Project Path="src/Services/Ordering/PcShop.Ordering.Application/PcShop.Ordering.Application.csproj" />
+    <Project Path="src/Services/Ordering/PcShop.Ordering.Domain/PcShop.Ordering.Domain.csproj" />
+    <Project Path="src/Services/Ordering/PcShop.Ordering.Presentation/PcShop.Ordering.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/Services/Payments/">
+    <Project Path="src/Services/Payments/PcShop.Payments.Application/PcShop.Payments.Application.csproj" />
+    <Project Path="src/Services/Payments/PcShop.Payments.Domain/PcShop.Payments.Domain.csproj" />
+    <Project Path="src/Services/Payments/PcShop.Payments.Presentation/PcShop.Payments.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/Services/Fulfillment/">
+    <Project Path="src/Services/Fulfillment/PcShop.Fulfillment.Application/PcShop.Fulfillment.Application.csproj" />
+    <Project Path="src/Services/Fulfillment/PcShop.Fulfillment.Domain/PcShop.Fulfillment.Domain.csproj" />
+    <Project Path="src/Services/Fulfillment/PcShop.Fulfillment.Presentation/PcShop.Fulfillment.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/Tests/" />
+  <Folder Name="/Tests/Configurator/">
+    <Project Path="tests/Configurator/PcShop.Configurator.Application.Tests/PcShop.Configurator.Application.Tests.csproj" />
+    <Project Path="tests/Configurator/PcShop.Configurator.Domain.Tests/PcShop.Configurator.Domain.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -1,0 +1,6 @@
+@PcShop.Fulfillment.Presentation_HostAddress = http://localhost:5260
+
+GET {{PcShop.Fulfillment.Presentation_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###

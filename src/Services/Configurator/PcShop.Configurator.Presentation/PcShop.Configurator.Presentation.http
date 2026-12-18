@@ -1,0 +1,51 @@
+@HostAddress = https://localhost:7001
+
+### 1. Utwórz nowy zestaw (201 Created)
+# @name createSet
+POST {{HostAddress}}/api/computer-sets
+Content-Type: application/json
+
+{
+  "customerId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "currency": "PLN"
+}
+
+### 2. Pobierz zestaw (200 OK)
+GET {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}
+
+### 3. Dodaj płytę główną AM5 / DDR5 (200 OK)
+POST {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}/components
+Content-Type: application/json
+
+{
+  "componentId": "11111111-1111-1111-1111-111111111111",
+  "name": "ASUS TUF GAMING B650-PLUS",
+  "kind": "Motherboard",
+  "priceAmount": 849.00,
+  "priceCurrency": "PLN",
+  "powerDrawWatts": 60,
+  "socket": "AM5",
+  "memoryType": "DDR5"
+}
+
+### 4. Test negatywny: niezgodny procesor LGA1700 (422 Unprocessable Entity)
+POST {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}/components
+Content-Type: application/json
+
+{
+  "componentId": "22222222-2222-2222-2222-222222222222",
+  "name": "Intel Core i5-14600K",
+  "kind": "Cpu",
+  "priceAmount": 1299.00,
+  "priceCurrency": "PLN",
+  "powerDrawWatts": 125,
+  "socket": "LGA 1700"
+}
+
+### 5. Test negatywny: walidacja niekompletnego zestawu (422 Unprocessable Entity)
+POST {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}/validate
+Content-Type: application/json
+
+{
+  "powerHeadroomPercent": 20
+}

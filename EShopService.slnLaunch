@@ -1,0 +1,27 @@
+[
+  {
+    "Name": "Start ALL Services",
+    "Projects": [
+      {
+        "Path": "src\\Services\\Configurator\\PcShop.Configurator.Presentation\\PcShop.Configurator.Presentation.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\Services\\Fulfillment\\PcShop.Fulfillment.Presentation\\PcShop.Fulfillment.Presentation.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\Services\\Inventory\\PcShop.Inventory.Presentation\\PcShop.Inventory.Presentation.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\Services\\Ordering\\PcShop.Ordering.Presentation\\PcShop.Ordering.Presentation.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "src\\Services\\Payments\\PcShop.Payments.Presentation\\PcShop.Payments.Presentation.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
