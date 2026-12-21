@@ -1,0 +1,547 @@
+openapi: 3.1.0
+info:
+  title: PcShop Inventory Service API
+  version: 1.0.0
+  description: >-
+    Kontrakt sieciowy mikroserwisu Magazyn (PcShop.Inventory) w systemie PcShop.
+    Na Mapie Kontekstów pełni rolę poddomeny Supporting współpracującej w relacji
+    Partnership z mikroserwisem Zamówienia (PcShop.Ordering).
+  contact:
+    name: Zespół PcShop Inventory
+servers:
+  - url: http://localhost:5003
+    description: Środowisko lokalne
+  - url: http://pcshop-inventory:8080
+    description: Adres wewnętrzny w sieci Docker Compose
+tags:
+  - name: Availability
+    description: Weryfikacja dostępności podzespołów na stanie magazynowym
+  - name: Reservations
+    description: Zarządzanie rezerwacjami czasowymi komponentów na potrzeby zamówień
+paths:
+  /api/v1/inventory/availability-checks:
+    post:
+      tags: [Availability]
+      operationId: checkComponentsAvailability
+      summary: Sprawdza dostępność wskazanych komponentów na magazynie
+      description: >-
+        Weryfikuje stany magazynowe dla listy podzespołów i zwraca podział na
+        komponenty dostępne oraz brakujące.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckAvailabilityRequest'
+            examples:
+              completeSetCheck:
+                summary: Sprawdzenie dostępności podzespołów zestawu
+                value:
+                  items:
+                    - componentId: "11111111-1111-1111-1111-111111111111"
+                      quantity: 1
+                    - componentId: "22222222-2222-2222-2222-222222222222"
+                      quantity: 2
+      responses:
+        '200':
+          description: Wynik weryfikacji dostępności komponentów
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityCheckResponse'
+              examples:
+                allAvailable:
+                  summary: Wszystkie komponenty są dostępne
+                  value:
+                    status: AllAvailable
+                    availableItems:
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000001"
+                        componentId: "11111111-1111-1111-1111-111111111111"
+                        requestedQuantity: 1
+                        availableQuantity: 12
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000002"
+                        componentId: "22222222-2222-2222-2222-222222222222"
+                        requestedQuantity: 2
+                        availableQuantity: 8
+                    missingItems: []
+                missingComponents:
+                  summary: Brak wystarczającej liczby sztuk jednego z komponentów
+                  value:
+                    status: MissingComponents
+                    availableItems:
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000001"
+                        componentId: "11111111-1111-1111-1111-111111111111"
+                        requestedQuantity: 1
+                        availableQuantity: 12
+                    missingItems:
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000002"
+                        componentId: "22222222-2222-2222-2222-222222222222"
+                        requestedQuantity: 2
+                        availableQuantity: 1
+                        shortageQuantity: 1
+        '400':
+          description: Błąd walidacji danych wejściowych (np. pusta lista pozycji, ilość poniżej 1 lub brak nagłówka Idempotency-Key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Nie znaleziono pozycji magazynowej dla co najmniej jednego wskazanego komponentu
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt idempotencji (ten sam nagłówek Idempotency-Key użyty z inną listą komponentów)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Naruszenie reguły biznesowej (np. zduplikowane identyfikatory komponentów w jednym żądaniu)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa Magazyn lub jej baza danych jest tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/inventory/reservations:
+    post:
+      tags: [Reservations]
+      operationId: reserveComponents
+      summary: Zakłada czasową rezerwację komponentów dla zamówienia
+      description: >-
+        Rezerwuje wskazane podzespoły dla zamówienia (domyślnie na 15 minut w strefie UTC),
+        o ile na magazynie znajduje się wystarczająca liczba dostępnych sztuk.
+        Operacja jest idempotentna przy przekazaniu tego samego nagłówka Idempotency-Key.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReserveComponentsRequest'
+            examples:
+              standardReservation:
+                summary: Rezerwacja podzespołów dla zamówienia na 15 minut
+                value:
+                  orderId: "9f8e7d6c-5b4a-4321-8765-1234567890ab"
+                  reservationDurationMinutes: 15
+                  items:
+                    - componentId: "11111111-1111-1111-1111-111111111111"
+                      quantity: 1
+                    - componentId: "22222222-2222-2222-2222-222222222222"
+                      quantity: 2
+      responses:
+        '201':
+          description: Utworzono rezerwację komponentów
+          headers:
+            Location:
+              description: Adres URI utworzonej rezerwacji
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+              examples:
+                reservationCreated:
+                  summary: Utworzona aktywna rezerwacja w UTC
+                  value:
+                    reservationId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    orderId: "9f8e7d6c-5b4a-4321-8765-1234567890ab"
+                    status: Active
+                    period:
+                      reservedAtUtc: "2026-12-21T19:00:00Z"
+                      expiresAtUtc: "2026-12-21T19:15:00Z"
+                    releasedAtUtc: null
+                    releaseReason: null
+                    items:
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000001"
+                        componentId: "11111111-1111-1111-1111-111111111111"
+                        quantity: 1
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000002"
+                        componentId: "22222222-2222-2222-2222-222222222222"
+                        quantity: 2
+        '400':
+          description: Błąd walidacji danych wejściowych (np. ilość poniżej 1, błędny czas trwania lub brak nagłówka Idempotency-Key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Nie znaleziono pozycji magazynowej dla co najmniej jednego wskazanego komponentu
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt idempotencji lub współbieżności (ten sam Idempotency-Key użyty z innymi parametrami albo aktywna rezerwacja dla zamówienia już istnieje)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Naruszenie reguły biznesowej — brak wystarczającej liczby dostępnych sztuk na magazynie
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa Magazyn lub jej baza danych jest tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/inventory/reservations/{reservationId}:
+    get:
+      tags: [Reservations]
+      operationId: getReservationById
+      summary: Pobiera szczegóły i aktualny status rezerwacji wraz z jej przedziałem czasu w UTC
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          description: Unikalny identyfikator rezerwacji w formacie UUID
+          schema:
+            type: string
+            format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      responses:
+        '200':
+          description: Szczegóły i aktualny status rezerwacji
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+              examples:
+                activeReservation:
+                  summary: Aktywna rezerwacja oczekująca na opłacenie zamówienia
+                  value:
+                    reservationId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    orderId: "9f8e7d6c-5b4a-4321-8765-1234567890ab"
+                    status: Active
+                    period:
+                      reservedAtUtc: "2026-12-21T19:00:00Z"
+                      expiresAtUtc: "2026-12-21T19:15:00Z"
+                    releasedAtUtc: null
+                    releaseReason: null
+                    items:
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000001"
+                        componentId: "11111111-1111-1111-1111-111111111111"
+                        quantity: 1
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000002"
+                        componentId: "22222222-2222-2222-2222-222222222222"
+                        quantity: 2
+        '400':
+          description: Niepoprawny format parametru ścieżki reservationId (oczekiwany UUID)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Nie znaleziono rezerwacji o podanym identyfikatorze
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt spójności stanu zasobu podczas odczytu rezerwacji
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Nieprawidłowy stan biznesowy rezerwacji uniemożliwiający przetworzenie żądania
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa Magazyn lub jej baza danych jest tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+  /api/v1/inventory/reservations/{reservationId}/releases:
+    post:
+      tags: [Reservations]
+      operationId: releaseReservation
+      summary: Zwalnia aktywną rezerwację i przywraca zarezerwowane sztuki do puli dostępnej
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          description: Unikalny identyfikator zwalnianej rezerwacji w formacie UUID
+          schema:
+            type: string
+            format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseReservationRequest'
+            examples:
+              orderCancelledRelease:
+                summary: Zwolnienie rezerwacji po anulowaniu zamówienia
+                value:
+                  reason: OrderCancelled
+                  notes: "Klient anulował zamówienie przed opłaceniem."
+      responses:
+        '200':
+          description: Rezerwacja została zwolniona, a sztuki wróciły do puli dostępnej
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+              examples:
+                releasedReservation:
+                  summary: Rezerwacja zakończona przed upływem czasu
+                  value:
+                    reservationId: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                    orderId: "9f8e7d6c-5b4a-4321-8765-1234567890ab"
+                    status: Released
+                    period:
+                      reservedAtUtc: "2026-12-21T19:00:00Z"
+                      expiresAtUtc: "2026-12-21T19:07:30Z"
+                    releasedAtUtc: "2026-12-21T19:07:30Z"
+                    releaseReason: OrderCancelled
+                    items:
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000001"
+                        componentId: "11111111-1111-1111-1111-111111111111"
+                        quantity: 1
+                      - stockItemId: "7a8b9c0d-1111-4000-8000-000000000002"
+                        componentId: "22222222-2222-2222-2222-222222222222"
+                        quantity: 2
+        '400':
+          description: Błąd walidacji danych wejściowych (np. nieznany powód zwolnienia, za długi komentarz lub brak Idempotency-Key)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Nie znaleziono rezerwacji o podanym identyfikatorze
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Konflikt idempotencji lub współbieżności przy zwalnianiu rezerwacji
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Rezerwacja nie jest w stanie Active (została już wcześniej zwolniona lub wygasła)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '503':
+          description: Usługa Magazyn lub jej baza danych jest tymczasowo niedostępna
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+components:
+  parameters:
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        Unikalny klucz operacji biznesowej (UUID) generowany przez konsumenta API (np. PcShop.Ordering).
+        Chroni przed zduplikowaniem rezerwacji lub wielokrotnym zwolnieniem puli podczas ponowień HTTP.
+      schema:
+        type: string
+        format: uuid
+      example: "550e8400-e29b-41d4-a716-446655440000"
+  schemas:
+    CheckAvailabilityRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: Lista komponentów i żądanych ilości sztuk do weryfikacji
+          items:
+            $ref: '#/components/schemas/ComponentQuantityRequestItem'
+    ReserveComponentsRequest:
+      type: object
+      additionalProperties: false
+      required: [orderId, items]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+          description: Identyfikator zamówienia z kontekstu Ordering
+        reservationDurationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 60
+          default: 15
+          description: Czas trwania rezerwacji w minutach (musi być większy od 0)
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          description: Lista pozycji do zablokowania na stanie magazynowym
+          items:
+            $ref: '#/components/schemas/ComponentQuantityRequestItem'
+    ReleaseReservationRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReleaseReason'
+        notes:
+          type: [string, 'null']
+          minLength: 3
+          maxLength: 250
+          description: Opcjonalny komentarz operacyjny dotyczący zwolnienia rezerwacji
+    ComponentQuantityRequestItem:
+      type: object
+      additionalProperties: false
+      required: [componentId, quantity]
+      properties:
+        componentId:
+          type: string
+          format: uuid
+          description: Identyfikator podzespołu
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 99
+          description: Liczba sztuk (wymagana co najmniej 1 sztuka)
+    AvailabilityCheckResponse:
+      type: object
+      required: [status, availableItems, missingItems]
+      properties:
+        status:
+          $ref: '#/components/schemas/AvailabilityStatus'
+        availableItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailableComponentItem'
+        missingItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissingComponentItem'
+    AvailableComponentItem:
+      type: object
+      required: [stockItemId, componentId, requestedQuantity, availableQuantity]
+      properties:
+        stockItemId: { type: string, format: uuid }
+        componentId: { type: string, format: uuid }
+        requestedQuantity: { type: integer, format: int32, minimum: 1 }
+        availableQuantity: { type: integer, format: int32, minimum: 0 }
+    MissingComponentItem:
+      type: object
+      required: [stockItemId, componentId, requestedQuantity, availableQuantity, shortageQuantity]
+      properties:
+        stockItemId: { type: string, format: uuid }
+        componentId: { type: string, format: uuid }
+        requestedQuantity: { type: integer, format: int32, minimum: 1 }
+        availableQuantity: { type: integer, format: int32, minimum: 0 }
+        shortageQuantity: { type: integer, format: int32, minimum: 1 }
+    ReservationResponse:
+      type: object
+      required: [reservationId, orderId, status, period, items]
+      properties:
+        reservationId: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        period:
+          $ref: '#/components/schemas/ReservationPeriodDto'
+        releasedAtUtc:
+          type: [string, 'null']
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$'
+          description: Moment wcześniejszego zwolnienia rezerwacji w UTC (null dla rezerwacji aktywnej lub wygasłej)
+        releaseReason:
+          oneOf:
+            - $ref: '#/components/schemas/ReleaseReason'
+            - type: 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservedComponentItem'
+    ReservationPeriodDto:
+      type: object
+      required: [reservedAtUtc, expiresAtUtc]
+      description: >-
+        Przedział czasu obowiązywania rezerwacji wyłącznie w strefie UTC, w którym
+        czas wygaśnięcia jest nie wcześniejszy niż czas rozpoczęcia.
+      properties:
+        reservedAtUtc:
+          type: string
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$'
+          description: Znacznik rozpoczęcia rezerwacji w UTC (ISO 8601 z sufiksem Z)
+        expiresAtUtc:
+          type: string
+          format: date-time
+          pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$'
+          description: Znacznik wygaśnięcia lub skrócenia rezerwacji w UTC (ISO 8601 z sufiksem Z)
+    ReservedComponentItem:
+      type: object
+      required: [stockItemId, componentId, quantity]
+      properties:
+        stockItemId: { type: string, format: uuid }
+        componentId: { type: string, format: uuid }
+        quantity: { type: integer, format: int32, minimum: 1 }
+    AvailabilityStatus:
+      type: string
+      enum: [AllAvailable, MissingComponents]
+    ReservationStatus:
+      type: string
+      enum: [Active, Released, Expired]
+    ReleaseReason:
+      type: string
+      enum: [OrderCancelled, PaymentRejected]
+    ProblemDetails:
+      type: object
+      description: Standardowa koperta błędu HTTP zgodna z RFC 9457
+      required: [type, title, status, errorCode]
+      properties:
+        type:
+          type: string
+          format: uri
+          examples: ["https://pcshop.local/errors/stock_item.insufficient_stock"]
+        title:
+          type: string
+          maxLength: 200
+        status:
+          type: integer
+          format: int32
+          minimum: 400
+          maximum: 599
+        detail:
+          type: [string, 'null']
+          maxLength: 1000
+        instance:
+          type: [string, 'null']
+          format: uri-reference
+        errorCode:
+          type: string
+          pattern: '^[a-z0-9_]+(\.[a-z0-9_]+)+$'
+          description: Stabilny kod błędu domenowego
+          examples: ["stock_item.insufficient_stock"]
