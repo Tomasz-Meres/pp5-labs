@@ -1,20 +1,48 @@
+# Przy uruchamianiu przez Visaul Studio w profilu https, zmień poniższą linię na:
 @HostAddress = https://localhost:7001
+# Jeśli uruchamiasz przez `dotnet run` na profilu http, zamień powyższą linię na:
+@HostAddress = http://localhost:5001
 
-### 1. Utwórz nowy zestaw (201 Created)
-# @name createSet
+@DemoCustomerId = 3fa85f64-5717-4562-b3fc-2c963f66afa6
+
+# ID z aktualnej bazy MSSQL (w trybie InMemory podmień na ID wypisane w konsoli przy starcie)
+@SeededValidatedSetId = 29ffe9ab-a33f-4478-a718-dd52d96e291b
+@SeededIncompleteSetId = 1c412d87-0b02-49e1-ad03-8cc0351010c7
+
+# Po wysłaniu żądania nr 4 (POST) wklej tu zwrócone pole computerSetId
+@NewSetId = 35aa2044-ebc3-4c00-a2c6-425ceb05254e
+
+### 1. Lista zestawów klienta z Data Seedera (AsNoTracking -> 200 OK)
+GET {{HostAddress}}/api/computer-sets?customerId={{DemoCustomerId}}
+Accept: application/json
+
+### 2. Odczyt zwalidowanego zestawu startowego po Id (200 OK)
+GET {{HostAddress}}/api/computer-sets/{{SeededValidatedSetId}}
+Accept: application/json
+
+### 3. Test negatywny na niekompletnym zestawie z seeda (422 Unprocessable Entity)
+POST {{HostAddress}}/api/computer-sets/{{SeededIncompleteSetId}}/validate
+Content-Type: application/json
+
+{
+  "powerHeadroomPercent": 20
+}
+
+### 4. Utwórz nowy zestaw (201 Created) -> skopiuj computerSetId do @NewSetId na górze pliku
 POST {{HostAddress}}/api/computer-sets
 Content-Type: application/json
 
 {
-  "customerId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "customerId": "{{DemoCustomerId}}",
   "currency": "PLN"
 }
 
-### 2. Pobierz zestaw (200 OK)
-GET {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}
+### 5. Pobierz nowo utworzony zestaw (200 OK)
+GET {{HostAddress}}/api/computer-sets/{{NewSetId}}
+Accept: application/json
 
-### 3. Dodaj płytę główną AM5 / DDR5 (200 OK)
-POST {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}/components
+### 6. Dodaj płytę główną AM5 / DDR5 (200 OK)
+POST {{HostAddress}}/api/computer-sets/{{NewSetId}}/components
 Content-Type: application/json
 
 {
@@ -28,8 +56,8 @@ Content-Type: application/json
   "memoryType": "DDR5"
 }
 
-### 4. Test negatywny: niezgodny procesor LGA1700 (422 Unprocessable Entity)
-POST {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}/components
+### 7. Test negatywny: niezgodny procesor LGA1700 (422 Unprocessable Entity)
+POST {{HostAddress}}/api/computer-sets/{{NewSetId}}/components
 Content-Type: application/json
 
 {
@@ -42,10 +70,17 @@ Content-Type: application/json
   "socket": "LGA 1700"
 }
 
-### 5. Test negatywny: walidacja niekompletnego zestawu (422 Unprocessable Entity)
-POST {{HostAddress}}/api/computer-sets/{{createSet.response.body.$.computerSetId}}/validate
+### 8. Test negatywny: walidacja niekompletnego zestawu (422 Unprocessable Entity)
+POST {{HostAddress}}/api/computer-sets/{{NewSetId}}/validate
 Content-Type: application/json
 
 {
   "powerHeadroomPercent": 20
 }
+
+### 9. Usuń utworzony zestaw (204 No Content)
+DELETE {{HostAddress}}/api/computer-sets/{{NewSetId}}
+
+### 10. Potwierdzenie usunięcia zestawu (404 Not Found)
+GET {{HostAddress}}/api/computer-sets/{{NewSetId}}
+Accept: application/json

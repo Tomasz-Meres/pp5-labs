@@ -13,6 +13,10 @@ public interface IComputerSetService
         Guid computerSetId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<ComputerSetDto>> GetComputerSetsByCustomerAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default);
+
     Task<ComputerSetDto> AddComponentAsync(
         Guid computerSetId,
         AddComponentCommand command,
@@ -26,5 +30,9 @@ public interface IComputerSetService
     Task<ComputerSetDto> ValidateSetAsync(
         Guid computerSetId,
         int powerHeadroomPercent = 20,
+        CancellationToken cancellationToken = default);
+
+    Task DeleteComputerSetAsync(
+        Guid computerSetId,
         CancellationToken cancellationToken = default);
 }

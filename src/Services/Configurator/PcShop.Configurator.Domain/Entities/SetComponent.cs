@@ -14,6 +14,13 @@ public sealed class SetComponent
     public SocketType? Socket { get; }
     public MemoryType? MemoryType { get; }
 
+    private SetComponent()
+    {
+        Name = null!;
+        Price = null!;
+        PowerDraw = null!;
+    }
+
     internal SetComponent(
         ComponentId componentId,
         string name,

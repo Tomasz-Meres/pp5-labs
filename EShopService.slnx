@@ -4,6 +4,7 @@
     <Project Path="src/Services/Configurator/PcShop.Configurator.Application/PcShop.Configurator.Application.csproj" />
     <Project Path="src/Services/Configurator/PcShop.Configurator.Domain/PcShop.Configurator.Domain.csproj" />
     <Project Path="src/Services/Configurator/PcShop.Configurator.Presentation/PcShop.Configurator.Presentation.csproj" />
+    <Project Path="src/Services/Configurator/PcShop.Configurator.Infrastructure/PcShop.Configurator.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Services/Inventory/">
     <Project Path="src/Services/Inventory/PcShop.Inventory.Application/PcShop.Inventory.Application.csproj" />

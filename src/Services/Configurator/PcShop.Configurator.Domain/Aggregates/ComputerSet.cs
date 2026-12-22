@@ -50,6 +50,11 @@ public sealed class ComputerSet
         .FirstOrDefault(c => c.Kind == ComponentKind.PowerSupply)
         ?.PowerDraw;
 
+    private ComputerSet()
+    {
+        Currency = null!;
+    }
+
     private ComputerSet(ComputerSetId id, CustomerId customerId, string currency)
     {
         Id = id;

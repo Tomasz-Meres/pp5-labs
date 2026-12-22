@@ -45,6 +45,22 @@ public sealed class ComputerSetsController : ControllerBase
         }
     }
 
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<ComputerSetDto>>> GetComputerSetsByCustomer(
+        [FromQuery, BindRequired] Guid customerId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var sets = await _computerSetService.GetComputerSetsByCustomerAsync(customerId, cancellationToken);
+            return Ok(sets);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { code = "validation.invalid_argument", message = ex.Message });
+        }
+    }
+
     [HttpGet("{computerSetId:guid}")]
     public async Task<ActionResult<ComputerSetDto>> GetComputerSet(
         Guid computerSetId,
@@ -145,6 +161,26 @@ public sealed class ComputerSetsController : ControllerBase
                 cancellationToken);
 
             return Ok(validated);
+        }
+        catch (DomainException ex)
+        {
+            return MapDomainException(ex);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { code = "validation.invalid_argument", message = ex.Message });
+        }
+    }
+
+    [HttpDelete("{computerSetId:guid}")]
+    public async Task<IActionResult> DeleteComputerSet(
+        Guid computerSetId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _computerSetService.DeleteComputerSetAsync(computerSetId, cancellationToken);
+            return NoContent();
         }
         catch (DomainException ex)
         {

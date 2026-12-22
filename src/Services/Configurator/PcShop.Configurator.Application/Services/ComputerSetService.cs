@@ -36,6 +36,14 @@ public sealed class ComputerSetService : IComputerSetService
         return computerSet is null ? null : MapToDto(computerSet);
     }
 
+    public async Task<IReadOnlyList<ComputerSetDto>> GetComputerSetsByCustomerAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default)
+    {
+        var sets = await _repository.GetByCustomerIdAsync(new CustomerId(customerId), cancellationToken);
+        return sets.Select(MapToDto).ToList();
+    }
+
     public async Task<ComputerSetDto> AddComponentAsync(
         Guid computerSetId,
         AddComponentCommand command,
@@ -88,6 +96,13 @@ public sealed class ComputerSetService : IComputerSetService
 
         await _repository.SaveAsync(computerSet, cancellationToken);
         return MapToDto(computerSet);
+    }
+    public async Task DeleteComputerSetAsync(
+        Guid computerSetId,
+        CancellationToken cancellationToken = default)
+    {
+        var computerSet = await GetExistingSetOrThrowAsync(new ComputerSetId(computerSetId), cancellationToken);
+        await _repository.DeleteAsync(computerSet, cancellationToken);
     }
 
     private async Task<ComputerSet> GetExistingSetOrThrowAsync(
